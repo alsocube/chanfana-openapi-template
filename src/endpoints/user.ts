@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AppContext } from "../types";
 import { hashPassword } from "../utils/password";
 import { errorResponse } from "../utils/openapi";
+import { normalizeUserRow } from "../utils/user";
 
 const userIdSchema = z.coerce.number().int().positive();
 const userResponseSchema = z.object({
@@ -57,21 +58,6 @@ function notFound(c: AppContext) {
 
 function parseUserId(c: AppContext) {
 	return userIdSchema.safeParse(c.req.param("user_id"));
-}
-
-export function normalizeUserRow<T extends { user_id: unknown }>(
-	row: T,
-): Omit<T, "user_id"> & { user_id: number } {
-	const userId =
-		typeof row.user_id === "number" ||
-		(typeof row.user_id === "string" && row.user_id.trim() !== "")
-			? Number(row.user_id)
-			: Number.NaN;
-	if (!Number.isSafeInteger(userId)) {
-		throw new Error("User ID is not a safe integer");
-	}
-
-	return { ...row, user_id: userId };
 }
 
 export class ListUsersEndpoint extends OpenAPIRoute {

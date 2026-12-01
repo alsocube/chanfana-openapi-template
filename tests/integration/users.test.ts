@@ -5,7 +5,7 @@ import {
 	isPasswordHash,
 	verifyPassword,
 } from "../../src/utils/password";
-import { normalizeUserRow } from "../../src/endpoints/user";
+import { normalizeUserRow } from "../../src/utils/user";
 
 describe("user response normalization", () => {
 	it("returns PostgreSQL string IDs as JSON-number-compatible integers", () => {

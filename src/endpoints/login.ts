@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AppContext } from "../types";
 import { hashPassword, isPasswordHash, verifyPassword } from "../utils/password";
 import { errorResponse } from "../utils/openapi";
+import { normalizeUserRow } from "../utils/user";
 
 const loginRequestSchema = z.object({
 	email: z.string().email().optional(),
@@ -103,7 +104,7 @@ export class LoginEndpoint extends OpenAPIRoute {
 				);
 			}
 
-			const user = rows[0];
+			const user = normalizeUserRow(rows[0]);
 			if (!isPasswordHash(user.password)) {
 				const hashedPassword = await hashPassword(parsedRequest.data.password);
 				await client.query(
