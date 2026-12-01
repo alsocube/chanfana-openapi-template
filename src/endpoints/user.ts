@@ -75,6 +75,7 @@ export class ListUsersEndpoint extends OpenAPIRoute {
 	};
 
 	public async handle(c: AppContext) {
+		c.header("Cache-Control", "no-store");
 		const { Client } = await import("pg");
 		const client = new Client({
 			connectionString: c.env.HYPERDRIVE.connectionString,
@@ -112,6 +113,7 @@ export class GetUserEndpoint extends OpenAPIRoute {
 	};
 
 	public async handle(c: AppContext) {
+		c.header("Cache-Control", "no-store");
 		const userId = parseUserId(c);
 		if (!userId.success) {
 			return userIdError(c);

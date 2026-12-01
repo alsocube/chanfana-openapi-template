@@ -66,6 +66,7 @@ describe("/user request validation", () => {
 		});
 
 		expect(response.status).toBe(400);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
 	});
 
 	it("requires at least one editable field for updates", async () => {
