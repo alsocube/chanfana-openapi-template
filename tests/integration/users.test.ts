@@ -5,6 +5,31 @@ import {
 	isPasswordHash,
 	verifyPassword,
 } from "../../src/utils/password";
+import { normalizeUserRow } from "../../src/endpoints/user";
+
+describe("user response normalization", () => {
+	it("returns PostgreSQL string IDs as JSON-number-compatible integers", () => {
+		expect(
+			normalizeUserRow({
+				user_id: "123",
+				username: "test-user",
+				email: "test@example.com",
+				access: "user",
+			}),
+		).toEqual({
+			user_id: 123,
+			username: "test-user",
+			email: "test@example.com",
+			access: "user",
+		});
+	});
+
+	it("rejects IDs that cannot be represented safely as integers", () => {
+		expect(() =>
+			normalizeUserRow({ user_id: "9007199254740992" }),
+		).toThrow("User ID is not a safe integer");
+	});
+});
 
 describe("password hashing", () => {
 	it("hashes new passwords and verifies the encoded hash", async () => {

@@ -59,6 +59,21 @@ function parseUserId(c: AppContext) {
 	return userIdSchema.safeParse(c.req.param("user_id"));
 }
 
+export function normalizeUserRow<T extends { user_id: unknown }>(
+	row: T,
+): Omit<T, "user_id"> & { user_id: number } {
+	const userId =
+		typeof row.user_id === "number" ||
+		(typeof row.user_id === "string" && row.user_id.trim() !== "")
+			? Number(row.user_id)
+			: Number.NaN;
+	if (!Number.isSafeInteger(userId)) {
+		throw new Error("User ID is not a safe integer");
+	}
+
+	return { ...row, user_id: userId };
+}
+
 export class ListUsersEndpoint extends OpenAPIRoute {
 	public schema = {
 		tags: ["Users"],
@@ -84,7 +99,7 @@ export class ListUsersEndpoint extends OpenAPIRoute {
 			const { rows } = await client.query(
 				`SELECT ${userFields} FROM public.cms_users`,
 			);
-			return rows;
+			return rows.map(normalizeUserRow);
 		} finally {
 			await client.end();
 		}
@@ -127,7 +142,7 @@ export class GetUserEndpoint extends OpenAPIRoute {
 				`SELECT ${userFields} FROM public.cms_users WHERE user_id = $1`,
 				[userId.data],
 			);
-			return rows[0] ? c.json(rows[0], 200) : notFound(c);
+			return rows[0] ? c.json(normalizeUserRow(rows[0]), 200) : notFound(c);
 		} finally {
 			await client.end();
 		}
@@ -200,7 +215,7 @@ export class CreateUserEndpoint extends OpenAPIRoute {
 			if (!rows[0]) {
 				throw new Error("User insert did not return a created record");
 			}
-			return c.json(rows[0], 201);
+			return c.json(normalizeUserRow(rows[0]), 201);
 		} finally {
 			await client.end();
 		}
@@ -291,7 +306,7 @@ export class UpdateUserEndpoint extends OpenAPIRoute {
 				`,
 				values,
 			);
-			return rows[0] ? c.json(rows[0], 200) : notFound(c);
+			return rows[0] ? c.json(normalizeUserRow(rows[0]), 200) : notFound(c);
 		} finally {
 			await client.end();
 		}
