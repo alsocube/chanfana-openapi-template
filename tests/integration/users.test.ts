@@ -11,6 +11,7 @@ describe("password hashing", () => {
 		const passwordHash = await hashPassword("test-password");
 
 		expect(isPasswordHash(passwordHash)).toBe(true);
+		expect(Number(passwordHash.split("$")[1])).toBeLessThanOrEqual(100_000);
 		expect(passwordHash).not.toContain("test-password");
 		expect(await verifyPassword("test-password", passwordHash)).toBe(true);
 		expect(await verifyPassword("wrong-password", passwordHash)).toBe(false);
