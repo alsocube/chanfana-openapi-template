@@ -58,17 +58,17 @@ A live public deployment of this template is available at [https://openapi-templ
 
 `GET /posts` reads posts from the `public.cms_posts` PostgreSQL table and returns a JSON array containing `post_id`, `user_id`, `display_name`, `title`, `contents`, `created_at`, `file_path`, `updated_at`, and `file_name`.
 
-`POST /posts` accepts `multipart/form-data` with required `display_name`, `title`, `contents`, and `file` fields. It stores raster images up to 10 MiB in the `POSTS_BUCKET` R2 bucket under `posts/<generated-filename>`, preserving the uploaded file's extension. The `public.cms_posts` record uses the same generated basename for `file_name` and stores the full `https://cdn.simplycms.my.id/posts/<generated-filename>` URL in `file_path`; `user_id` is set to `1999`. The API returns the created post with status `201`.
+`POST /posts` accepts `multipart/form-data` with required `display_name`, `title`, and `file` fields; `contents` is optional and may be null. It stores raster images up to 10 MiB in the `POSTS_BUCKET` R2 bucket under `posts/<generated-filename>`, preserving the uploaded file's extension. The `public.cms_posts` record uses the same generated basename for `file_name` and stores the full `https://cdn.simplycms.my.id/posts/<generated-filename>` URL in `file_path`; `user_id` is set to `1999`. The API returns the created post with status `201`.
 
-`PUT /posts` accepts `multipart/form-data` with a positive integer `post_id` and optional `display_name`, `title`, `contents`, and `file` fields. Omitted text fields and the existing image are preserved. A replacement raster image up to 10 MiB is stored in R2 and replaces the post's existing `file_name` and `file_path`. The API returns the updated post with status `200`.
+`PUT /posts/{post_id}` accepts `multipart/form-data` with optional `display_name`, `title`, `contents`, and `file` fields. Omitted text fields and the existing image are preserved. A replacement raster image up to 10 MiB is stored in R2 and replaces the post's existing `file_name` and `file_path`. The API returns the updated post with status `200`.
 
-`DELETE /posts` accepts a JSON body containing a positive integer `post_id`, removes the post and its image, and returns `204` when successful.
+`DELETE /posts/{post_id}` removes the post and its image, and returns `204` when successful.
 
 ## R2 metrics endpoint
 
 `GET /r2/metrics` lists the configured `POSTS_BUCKET` R2 binding and returns calculated object count and payload metrics. This endpoint is not authenticated by the Worker; protect it at the deployment or network layer if its metrics are sensitive.
 
-All API routes allow cross-origin browser requests from `https://www.simplycms.my.id` for `GET`, `POST`, and `DELETE` requests. `OPTIONS` preflight requests return `204` with the CORS headers. Other origins are not allowed.
+All API routes allow cross-origin browser requests from `http://localhost:5173`, `https://www.simplycms.my.id`, and `https://simplycms.my.id` for `GET`, `POST`, `PUT`, and `DELETE` requests. `OPTIONS` preflight requests return `204` with the CORS headers. Other origins are not allowed.
 
 ## Workers Observability endpoint
 
@@ -135,6 +135,18 @@ npm run test
 ```
 
 Test files are located in the `tests/` directory, with examples demonstrating how to test your endpoints and database interactions.
+
+### k6 API contract test
+
+The k6 contract test fetches `/openapi.json` once per run, checks its OpenAPI 3.1 structure and required operations, then validates the requests and responses it exercises against the declared path parameters, status codes, media types, and schemas. Component `$ref`s are resolved locally. It also checks the R2 metrics response and performs full user and post CRUD round trips, including login. It creates uniquely named users and posts and deletes them (including uploaded post images) after each iteration. The Observability query endpoint is verified in the OpenAPI document but is not called because it depends on a live Cloudflare query.
+
+Run it only against a dedicated test deployment with PostgreSQL and R2 configured. The test makes real database and bucket changes; it requires an explicit base URL to avoid targeting an implicit environment:
+
+```bash
+k6 run -e K6_BASE_URL=https://your-test-worker.example.workers.dev tests/k6/contract.js
+```
+
+By default, k6 runs one virtual user for one iteration. Avoid running multiple iterations against a shared environment unless it is provisioned for contract testing.
 
 ## Project structure
 

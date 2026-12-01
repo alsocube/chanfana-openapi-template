@@ -2,6 +2,7 @@ import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
 import { hashPassword } from "../utils/password";
+import { errorResponse } from "../utils/openapi";
 
 const userIdSchema = z.coerce.number().int().positive();
 const userResponseSchema = z.object({
@@ -68,6 +69,7 @@ export class ListUsersEndpoint extends OpenAPIRoute {
 				description: "Users without password or remember token",
 				...contentJson(z.array(userResponseSchema)),
 			},
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -102,8 +104,9 @@ export class GetUserEndpoint extends OpenAPIRoute {
 				description: "User without password or remember token",
 				...contentJson(userResponseSchema),
 			},
-			"400": { description: "Invalid user_id" },
-			"404": { description: "User not found" },
+			"400": errorResponse("Invalid user_id"),
+			"404": errorResponse("User not found"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -150,7 +153,8 @@ export class CreateUserEndpoint extends OpenAPIRoute {
 				description: "User created without password or remember token",
 				...contentJson(userResponseSchema),
 			},
-			"400": { description: "Invalid user fields" },
+			"400": errorResponse("Invalid user fields"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -223,8 +227,9 @@ export class UpdateUserEndpoint extends OpenAPIRoute {
 				description: "User updated without password or remember token",
 				...contentJson(userResponseSchema),
 			},
-			"400": { description: "Invalid user_id or user fields" },
-			"404": { description: "User not found" },
+			"400": errorResponse("Invalid user_id or user fields"),
+			"404": errorResponse("User not found"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -303,8 +308,9 @@ export class DeleteUserEndpoint extends OpenAPIRoute {
 		},
 		responses: {
 			"204": { description: "User deleted" },
-			"400": { description: "Invalid user_id" },
-			"404": { description: "User not found" },
+			"400": errorResponse("Invalid user_id"),
+			"404": errorResponse("User not found"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 

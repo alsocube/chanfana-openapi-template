@@ -1,6 +1,7 @@
 import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
+import { errorResponse } from "../utils/openapi";
 
 const queryRequestSchema = z.record(z.unknown());
 const queryResponseSchema = z.record(z.unknown());
@@ -24,9 +25,9 @@ export class ObservabilityQueryEndpoint extends OpenAPIRoute {
 				description: "Workers Observability telemetry query result",
 				...contentJson(queryResponseSchema),
 			},
-			"400": { description: "Invalid query request" },
-			"500": { description: "Observability configuration is incomplete" },
-			"502": { description: "Workers Observability request failed" },
+			"400": errorResponse("Invalid query request"),
+			"500": errorResponse("Observability configuration is incomplete"),
+			"502": errorResponse("Workers Observability request failed"),
 		},
 	};
 

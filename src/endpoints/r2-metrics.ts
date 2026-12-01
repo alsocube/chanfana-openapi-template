@@ -1,6 +1,7 @@
 import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
+import { errorResponse } from "../utils/openapi";
 
 const metricsSchema = z.object({
 	success: z.boolean(),
@@ -76,8 +77,8 @@ export class R2MetricsEndpoint extends OpenAPIRoute {
 				description: "R2 bucket metrics calculated from the bound R2 bucket",
 				...contentJson(metricsSchema),
 			},
-			"502": { description: "R2 bucket metrics request failed" },
-			"500": { description: "R2 metrics configuration is incomplete" },
+			"502": errorResponse("R2 bucket metrics request failed"),
+			"500": errorResponse("R2 metrics configuration is incomplete"),
 		},
 	};
 

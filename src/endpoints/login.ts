@@ -2,6 +2,7 @@ import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
 import { hashPassword, isPasswordHash, verifyPassword } from "../utils/password";
+import { errorResponse } from "../utils/openapi";
 
 const loginRequestSchema = z.object({
 	email: z.string().email().optional(),
@@ -12,11 +13,11 @@ const loginRequestSchema = z.object({
 });
 
 const loginResponseSchema = z.object({
-	user_id: z.unknown(),
-	username: z.unknown(),
-	email: z.unknown(),
-	remember_token: z.unknown(),
-	access: z.unknown(),
+	user_id: z.number().int(),
+	username: z.string(),
+	email: z.string().email(),
+	remember_token: z.string(),
+	access: z.string(),
 });
 
 export class LoginEndpoint extends OpenAPIRoute {
@@ -38,8 +39,9 @@ export class LoginEndpoint extends OpenAPIRoute {
 				description: "Authenticated user",
 				...contentJson(loginResponseSchema),
 			},
-			"400": { description: "Invalid login request" },
-			"401": { description: "Invalid credentials" },
+			"400": errorResponse("Invalid login request"),
+			"401": errorResponse("Invalid credentials"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 

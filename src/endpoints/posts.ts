@@ -1,6 +1,7 @@
 import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
+import { errorResponse } from "../utils/openapi";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const POSTS_CDN_URL = "https://cdn.simplycms.my.id";
@@ -33,8 +34,9 @@ export class DeletePostEndpoint extends OpenAPIRoute {
 		},
 		responses: {
 			"204": { description: "Post deleted" },
-			"400": { description: "Invalid post_id" },
-			"404": { description: "Post not found" },
+			"400": errorResponse("Invalid post_id"),
+			"404": errorResponse("Post not found"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -94,15 +96,15 @@ export class DeletePostEndpoint extends OpenAPIRoute {
 }
 
 const postSchema = z.object({
-	post_id: z.unknown(),
-	user_id: z.unknown(),
-	display_name: z.unknown(),
-	title: z.unknown(),
-	contents: z.unknown(),
-	created_at: z.unknown(),
-	file_path: z.unknown(),
-	updated_at: z.unknown(),
-	file_name: z.unknown(),
+	post_id: z.number().int(),
+	user_id: z.number().int(),
+	display_name: z.string(),
+	title: z.string(),
+	contents: z.string().nullable(),
+	created_at: z.string().datetime(),
+	file_path: z.string().url(),
+	updated_at: z.string().datetime(),
+	file_name: z.string(),
 });
 
 function requestError(
@@ -129,6 +131,7 @@ export class PostsEndpoint extends OpenAPIRoute {
 				description: "Posts from the PostgreSQL database",
 				...contentJson(z.array(postSchema)),
 			},
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -174,8 +177,9 @@ export class GetPostEndpoint extends OpenAPIRoute {
 				description: "Post from the PostgreSQL database",
 				...contentJson(postSchema),
 			},
-			"400": { description: "Invalid post_id" },
-			"404": { description: "Post not found" },
+			"400": errorResponse("Invalid post_id"),
+			"404": errorResponse("Post not found"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -243,7 +247,7 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 							properties: {
 								display_name: { type: "string" as const },
 								title: { type: "string" as const },
-								contents: { type: "string" as const, nullable: true },
+								contents: { type: ["string", "null"] as ("string" | "null")[] },
 								file: {
 									type: "string" as const,
 									format: "binary" as const,
@@ -260,10 +264,11 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 				description: "Post updated",
 				...contentJson(postSchema),
 			},
-			"400": { description: "Invalid post_id or missing or invalid multipart fields" },
-			"404": { description: "Post not found" },
-			"413": { description: "Image exceeds the 10 MiB size limit" },
-			"415": { description: "Uploaded file is not a supported image" },
+			"400": errorResponse("Invalid post_id or missing or invalid multipart fields"),
+			"404": errorResponse("Post not found"),
+			"413": errorResponse("Image exceeds the 10 MiB size limit"),
+			"415": errorResponse("Uploaded file is not a supported image"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
@@ -500,7 +505,7 @@ export class CreatePostEndpoint extends OpenAPIRoute {
 							properties: {
 								display_name: { type: "string" as const },
 								title: { type: "string" as const },
-								contents: { type: "string" as const, nullable: true },
+								contents: { type: ["string", "null"] as ("string" | "null")[] },
 								file: {
 									type: "string" as const,
 									format: "binary" as const,
@@ -518,9 +523,10 @@ export class CreatePostEndpoint extends OpenAPIRoute {
 				description: "Post created",
 				...contentJson(postSchema),
 			},
-			"400": { description: "Missing or invalid multipart fields" },
-			"413": { description: "Image exceeds the 10 MiB size limit" },
-			"415": { description: "Uploaded file is not a supported image" },
+			"400": errorResponse("Missing or invalid multipart fields"),
+			"413": errorResponse("Image exceeds the 10 MiB size limit"),
+			"415": errorResponse("Uploaded file is not a supported image"),
+			"500": errorResponse("Internal Server Error"),
 		},
 	};
 
