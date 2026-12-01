@@ -26,7 +26,7 @@ describe("CORS for /posts", () => {
 			headers: { Origin: FRONTEND_ORIGIN },
 			body: new FormData(),
 		});
-		const putResponse = await SELF.fetch("http://local.test/posts", {
+		const putResponse = await SELF.fetch("http://local.test/posts/1", {
 			method: "PUT",
 			headers: { Origin: FRONTEND_ORIGIN },
 			body: new FormData(),
@@ -44,7 +44,7 @@ describe("CORS for /posts", () => {
 	});
 
 	it("handles POST and PUT preflight requests for the frontend origin", async () => {
-		const response = await SELF.fetch("http://local.test/posts", {
+		const response = await SELF.fetch("http://local.test/posts/1", {
 			method: "OPTIONS",
 			headers: {
 				Origin: FRONTEND_ORIGIN,
@@ -198,13 +198,25 @@ describe("POST /posts", () => {
 	});
 });
 
-describe("PUT /posts", () => {
+describe("GET /posts/:post_id", () => {
+	it("rejects invalid post IDs before accessing PostgreSQL", async () => {
+		const response = await SELF.fetch("http://local.test/posts/not-an-id", {
+			method: "GET",
+		});
+		const body = await response.json<{ success: boolean; errors: unknown[] }>();
+
+		expect(response.status).toBe(400);
+		expect(body.success).toBe(false);
+		expect(body.errors).toHaveLength(1);
+	});
+});
+
+describe("PUT /posts/:post_id", () => {
 	it("requires a positive post_id", async () => {
 		const formData = new FormData();
-		formData.set("post_id", "0");
 		formData.set("title", "Updated post");
 
-		const response = await SELF.fetch("http://local.test/posts", {
+		const response = await SELF.fetch("http://local.test/posts/0", {
 			method: "PUT",
 			body: formData,
 		});
@@ -217,9 +229,8 @@ describe("PUT /posts", () => {
 
 	it("requires at least one field or image to update", async () => {
 		const formData = new FormData();
-		formData.set("post_id", "1");
 
-		const response = await SELF.fetch("http://local.test/posts", {
+		const response = await SELF.fetch("http://local.test/posts/1", {
 			method: "PUT",
 			body: formData,
 		});
@@ -229,10 +240,9 @@ describe("PUT /posts", () => {
 
 	it("rejects non-image replacement files", async () => {
 		const formData = new FormData();
-		formData.set("post_id", "1");
 		formData.set("file", new File(["text"], "notes.txt", { type: "text/plain" }));
 
-		const response = await SELF.fetch("http://local.test/posts", {
+		const response = await SELF.fetch("http://local.test/posts/1", {
 			method: "PUT",
 			body: formData,
 		});
@@ -242,7 +252,6 @@ describe("PUT /posts", () => {
 
 	it("rejects replacement images larger than 10 MiB", async () => {
 		const formData = new FormData();
-		formData.set("post_id", "1");
 		formData.set(
 			"file",
 			new File([new Uint8Array(10 * 1024 * 1024 + 1)], "large.png", {
@@ -250,11 +259,24 @@ describe("PUT /posts", () => {
 			}),
 		);
 
-		const response = await SELF.fetch("http://local.test/posts", {
+		const response = await SELF.fetch("http://local.test/posts/1", {
 			method: "PUT",
 			body: formData,
 		});
 
 		expect(response.status).toBe(413);
+	});
+});
+
+describe("DELETE /posts/:post_id", () => {
+	it("rejects invalid post IDs before accessing PostgreSQL", async () => {
+		const response = await SELF.fetch("http://local.test/posts/not-an-id", {
+			method: "DELETE",
+		});
+		const body = await response.json<{ success: boolean; errors: unknown[] }>();
+
+		expect(response.status).toBe(400);
+		expect(body.success).toBe(false);
+		expect(body.errors).toHaveLength(1);
 	});
 });

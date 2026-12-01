@@ -4,6 +4,7 @@ import { ContentfulStatusCode } from "hono/utils/http-status";
 import {
 	CreatePostEndpoint,
 	DeletePostEndpoint,
+	GetPostEndpoint,
 	PostsEndpoint,
 	UpdatePostEndpoint,
 } from "./endpoints/posts";
@@ -73,8 +74,9 @@ const openapi = fromHono(app, {
 openapi.post("/login", LoginEndpoint);
 openapi.get("/posts", PostsEndpoint);
 openapi.post("/posts", CreatePostEndpoint);
-openapi.put("/posts", UpdatePostEndpoint);
-openapi.delete("/posts", DeletePostEndpoint);
+openapi.get("/posts/:post_id", GetPostEndpoint);
+openapi.put("/posts/:post_id", UpdatePostEndpoint);
+openapi.delete("/posts/:post_id", DeletePostEndpoint);
 openapi.get("/user", ListUsersEndpoint);
 openapi.get("/user/:user_id", GetUserEndpoint);
 openapi.post("/user", CreateUserEndpoint);

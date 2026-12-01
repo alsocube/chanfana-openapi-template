@@ -4,6 +4,11 @@ import type { AppContext } from "../types";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const POSTS_CDN_URL = "https://cdn.simplycms.my.id";
+const postIdSchema = z.coerce.number().int().positive();
+
+function parsePostId(c: AppContext) {
+	return postIdSchema.safeParse(c.req.param("post_id"));
+}
 
 export function createPostImagePath(originalFileName: string) {
 	const extension =
@@ -24,32 +29,17 @@ export class DeletePostEndpoint extends OpenAPIRoute {
 		summary: "Delete a post",
 		operationId: "delete-post",
 		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: z.object({
-							post_id: z.number().int().positive(),
-						}),
-					},
-				},
-			},
+			params: z.object({ post_id: postIdSchema }),
 		},
 		responses: {
 			"204": { description: "Post deleted" },
-			"400": { description: "Missing or invalid post_id" },
+			"400": { description: "Invalid post_id" },
 			"404": { description: "Post not found" },
 		},
 	};
 
 	public async handle(c: AppContext) {
-		let body: { post_id?: unknown };
-		try {
-			body = await c.req.json<{ post_id?: unknown }>();
-		} catch {
-			return requestError(c, 400, "Expected a JSON body with a positive post_id");
-		}
-
-		const postId = z.number().int().positive().safeParse(body.post_id);
+		const postId = parsePostId(c);
 		if (!postId.success) {
 			return requestError(c, 400, "post_id must be a positive integer");
 		}
@@ -171,12 +161,79 @@ export class PostsEndpoint extends OpenAPIRoute {
 	}
 }
 
+export class GetPostEndpoint extends OpenAPIRoute {
+	public schema = {
+		tags: ["Posts"],
+		summary: "Get a post",
+		operationId: "get-post",
+		request: {
+			params: z.object({ post_id: postIdSchema }),
+		},
+		responses: {
+			"200": {
+				description: "Post from the PostgreSQL database",
+				...contentJson(postSchema),
+			},
+			"400": { description: "Invalid post_id" },
+			"404": { description: "Post not found" },
+		},
+	};
+
+	public async handle(c: AppContext) {
+		const postId = parsePostId(c);
+		if (!postId.success) {
+			return requestError(c, 400, "post_id must be a positive integer");
+		}
+
+		const { Client } = await import("pg");
+		const client = new Client({
+			connectionString: c.env.HYPERDRIVE.connectionString,
+		});
+
+		try {
+			await client.connect();
+			const { rows } = await client.query(
+				`
+					SELECT
+						post_id,
+						user_id,
+						display_name,
+						title,
+						contents,
+						created_at,
+						file_path,
+						updated_at,
+						file_name
+					FROM public.cms_posts
+					WHERE post_id = $1
+				`,
+				[postId.data],
+			);
+
+			if (!rows[0]) {
+				return c.json(
+					{
+						success: false,
+						errors: [{ code: 404, message: "Post not found" }],
+					},
+					404,
+				);
+			}
+
+			return rows[0];
+		} finally {
+			await client.end();
+		}
+	}
+}
+
 export class UpdatePostEndpoint extends OpenAPIRoute {
 	public schema = {
 		tags: ["Posts"],
 		summary: "Update a post",
 		operationId: "update-post",
 		request: {
+			params: z.object({ post_id: postIdSchema }),
 			body: {
 				description: "Post fields and an optional replacement image",
 				content: {
@@ -184,7 +241,6 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 						schema: {
 							type: "object" as const,
 							properties: {
-								post_id: { type: "string" as const },
 								display_name: { type: "string" as const },
 								title: { type: "string" as const },
 								contents: { type: "string" as const, nullable: true },
@@ -194,7 +250,6 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 									description: "Replacement raster image up to 10 MiB",
 								},
 							},
-							required: ["post_id"],
 						},
 					},
 				},
@@ -205,7 +260,7 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 				description: "Post updated",
 				...contentJson(postSchema),
 			},
-			"400": { description: "Missing or invalid multipart fields" },
+			"400": { description: "Invalid post_id or missing or invalid multipart fields" },
 			"404": { description: "Post not found" },
 			"413": { description: "Image exceeds the 10 MiB size limit" },
 			"415": { description: "Uploaded file is not a supported image" },
@@ -213,6 +268,11 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 	};
 
 	public async handle(c: AppContext) {
+		const postId = parsePostId(c);
+		if (!postId.success) {
+			return requestError(c, 400, "post_id must be a positive integer");
+		}
+
 		let formData: FormData;
 		try {
 			formData = await c.req.formData();
@@ -220,20 +280,10 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 			return requestError(c, 400, "Expected multipart form data");
 		}
 
-		const postIdValue = formData.get("post_id");
 		const displayNameValue = formData.get("display_name");
 		const titleValue = formData.get("title");
 		const contentsValue = formData.get("contents");
 		const uploadedFile = formData.get("file");
-
-		const postId = z.coerce
-			.number()
-			.int()
-			.positive()
-			.safeParse(postIdValue);
-		if (!postId.success) {
-			return requestError(c, 400, "post_id must be a positive integer");
-		}
 
 		const displayName =
 			displayNameValue === null ? undefined : displayNameValue;
