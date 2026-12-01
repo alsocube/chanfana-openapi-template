@@ -1,6 +1,7 @@
 import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
+import { normalizeIntegerId } from "../utils/database";
 import { errorResponse } from "../utils/openapi";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -107,6 +108,16 @@ const postSchema = z.object({
 	file_name: z.string(),
 });
 
+export function normalizePostRow<T extends { post_id: unknown; user_id: unknown }>(
+	row: T,
+): Omit<T, "post_id" | "user_id"> & { post_id: number; user_id: number } {
+	return {
+		...row,
+		post_id: normalizeIntegerId(row.post_id, "Post ID"),
+		user_id: normalizeIntegerId(row.user_id, "User ID"),
+	};
+}
+
 function requestError(
 	c: AppContext,
 	status: 400 | 413 | 415,
@@ -157,7 +168,7 @@ export class PostsEndpoint extends OpenAPIRoute {
 				FROM public.cms_posts
 			`);
 
-			return rows;
+			return rows.map(normalizePostRow);
 		} finally {
 			await client.end();
 		}
@@ -224,7 +235,7 @@ export class GetPostEndpoint extends OpenAPIRoute {
 				);
 			}
 
-			return rows[0];
+			return normalizePostRow(rows[0]);
 		} finally {
 			await client.end();
 		}
@@ -461,7 +472,7 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 				}
 			}
 
-			return c.json(rows[0], 200);
+			return c.json(normalizePostRow(rows[0]), 200);
 		} catch (error) {
 			if (!committed) {
 				try {
@@ -625,7 +636,7 @@ export class CreatePostEndpoint extends OpenAPIRoute {
 				throw new Error("Post insert did not return a created record");
 			}
 
-			return c.json(rows[0], 201);
+			return c.json(normalizePostRow(rows[0]), 201);
 		} catch (error) {
 			if (objectUploaded) {
 				try {

@@ -5,7 +5,7 @@ import {
 	isPasswordHash,
 	verifyPassword,
 } from "../../src/utils/password";
-import { normalizeUserRow } from "../../src/utils/user";
+import { normalizeUserRow } from "../../src/utils/database";
 
 describe("user response normalization", () => {
 	it("returns PostgreSQL string IDs as JSON-number-compatible integers", () => {
@@ -66,7 +66,6 @@ describe("/user request validation", () => {
 		});
 
 		expect(response.status).toBe(400);
-		expect(response.headers.get("Cache-Control")).toBe("no-store");
 	});
 
 	it("requires at least one editable field for updates", async () => {

@@ -1,8 +1,29 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { createPostImagePath } from "../../src/endpoints/posts";
+import {
+	createPostImagePath,
+	normalizePostRow,
+} from "../../src/endpoints/posts";
 
 const FRONTEND_ORIGIN = "https://www.simplycms.my.id";
+
+describe("post ID normalization", () => {
+	it("converts PostgreSQL string IDs to safe integers", () => {
+		expect(
+			normalizePostRow({
+				post_id: "123",
+				user_id: "456",
+				title: "Test post",
+			}),
+		).toEqual({ post_id: 123, user_id: 456, title: "Test post" });
+	});
+
+	it("rejects IDs that cannot be represented safely as integers", () => {
+		expect(() =>
+			normalizePostRow({ post_id: "9007199254740992", user_id: "456" }),
+		).toThrow("Post ID is not a safe integer");
+	});
+});
 
 describe("post image paths", () => {
 	it("uses the generated filename in the R2 key and CDN URL", () => {

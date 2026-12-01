@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppContext } from "../types";
 import { hashPassword } from "../utils/password";
 import { errorResponse } from "../utils/openapi";
-import { normalizeUserRow } from "../utils/user";
+import { normalizeUserRow } from "../utils/database";
 
 const userIdSchema = z.coerce.number().int().positive();
 const userResponseSchema = z.object({

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppContext } from "../types";
 import { hashPassword, isPasswordHash, verifyPassword } from "../utils/password";
 import { errorResponse } from "../utils/openapi";
-import { normalizeUserRow } from "../utils/user";
+import { normalizeUserRow } from "../utils/database";
 
 const loginRequestSchema = z.object({
 	email: z.string().email().optional(),
