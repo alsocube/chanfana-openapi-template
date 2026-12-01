@@ -79,6 +79,24 @@ describe("CORS for /posts", () => {
 });
 
 describe("CORS for all routes", () => {
+	it("handles user preflight requests for the frontend origin", async () => {
+		const response = await SELF.fetch("http://local.test/user", {
+			method: "OPTIONS",
+			headers: {
+				Origin: FRONTEND_ORIGIN,
+				"Access-Control-Request-Method": "GET",
+			},
+		});
+
+		expect(response.status).toBe(204);
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe(
+			FRONTEND_ORIGIN,
+		);
+		expect(response.headers.get("Access-Control-Allow-Methods")).toContain(
+			"GET",
+		);
+	});
+
 	it("handles login preflight requests for the frontend origin", async () => {
 		const response = await SELF.fetch("http://local.test/login", {
 			method: "OPTIONS",

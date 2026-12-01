@@ -91,6 +91,20 @@ npx wrangler secret put CLOUDFLARE_API_TOKEN
 
 `POST /login` accepts JSON containing either `email` or `username`, plus `password`. It authenticates the supplied identifier against `public.cms_users` and returns `user_id`, `username`, `email`, `remember_token`, and `access`.
 
+Passwords created or changed through the API are stored as PBKDF2-SHA-256 hashes. Existing plaintext passwords continue to work at login and are upgraded to the hashed format after a successful login.
+
+## Users endpoint
+
+The `/user` routes provide CRUD operations for the existing PostgreSQL `public.cms_users` table:
+
+- `GET /user` lists users.
+- `GET /user/{user_id}` reads one user.
+- `POST /user` creates a user from JSON fields `username`, `email`, `password`, and `access`; PostgreSQL generates `user_id`.
+- `PUT /user/{user_id}` updates one or more of `username`, `email`, `password`, and `access`.
+- `DELETE /user/{user_id}` deletes a user and returns `204`.
+
+Responses omit `password` and `remember_token`. These routes do not add authentication or authorization, matching the existing API route policy; protect them at the deployment or network layer before exposing them publicly.
+
 Create the R2 bucket before deploying:
 
 ```bash

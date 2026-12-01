@@ -1,6 +1,7 @@
 import { contentJson, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../types";
+import { hashPassword, isPasswordHash, verifyPassword } from "../utils/password";
 
 const loginRequestSchema = z.object({
 	email: z.string().email().optional(),
@@ -78,15 +79,19 @@ export class LoginEndpoint extends OpenAPIRoute {
 			await client.connect();
 			const { rows } = await client.query(
 				`
-					SELECT user_id, username, email, remember_token, access
+					SELECT user_id, username, email, remember_token, access, password
 					FROM public.cms_users
-					WHERE ${identifierColumn} = $1 AND password = $2
+					WHERE ${identifierColumn} = $1
 					LIMIT 1
 				`,
-				[identifier, parsedRequest.data.password],
+				[identifier],
 			);
 
-			if (!rows[0]) {
+			if (
+				!rows[0] ||
+				typeof rows[0].password !== "string" ||
+				!(await verifyPassword(parsedRequest.data.password, rows[0].password))
+			) {
 				return c.json(
 					{
 						success: false,
@@ -97,6 +102,13 @@ export class LoginEndpoint extends OpenAPIRoute {
 			}
 
 			const user = rows[0];
+			if (!isPasswordHash(user.password)) {
+				const hashedPassword = await hashPassword(parsedRequest.data.password);
+				await client.query(
+					"UPDATE public.cms_users SET password = $1 WHERE user_id = $2 AND password = $3",
+					[hashedPassword, user.user_id, user.password],
+				);
+			}
 			if (!user.remember_token) {
 				user.remember_token = crypto.randomUUID();
 				await client.query(

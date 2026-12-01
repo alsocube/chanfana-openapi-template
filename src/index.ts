@@ -8,6 +8,13 @@ import {
 	UpdatePostEndpoint,
 } from "./endpoints/posts";
 import { LoginEndpoint } from "./endpoints/login";
+import {
+	CreateUserEndpoint,
+	DeleteUserEndpoint,
+	GetUserEndpoint,
+	ListUsersEndpoint,
+	UpdateUserEndpoint,
+} from "./endpoints/user";
 import { R2MetricsEndpoint } from "./endpoints/r2-metrics";
 import { ObservabilityQueryEndpoint } from "./endpoints/observability";
 import { getCorsHeaders } from "./utils/cors";
@@ -68,6 +75,11 @@ openapi.get("/posts", PostsEndpoint);
 openapi.post("/posts", CreatePostEndpoint);
 openapi.put("/posts", UpdatePostEndpoint);
 openapi.delete("/posts", DeletePostEndpoint);
+openapi.get("/user", ListUsersEndpoint);
+openapi.get("/user/:user_id", GetUserEndpoint);
+openapi.post("/user", CreateUserEndpoint);
+openapi.put("/user/:user_id", UpdateUserEndpoint);
+openapi.delete("/user/:user_id", DeleteUserEndpoint);
 openapi.get("/r2/metrics", R2MetricsEndpoint);
 openapi.post("/observability/query", ObservabilityQueryEndpoint);
 
