@@ -236,16 +236,16 @@ function runCrudContract(document) {
 				"DELETE /user/{user_id}",
 				{ pathParams: { user_id: userId } },
 			);
-			// userDeleted = true;
-			// request(
-			// 	document,
-			// 	"GET",
-			// 	"/user/{user_id}",
-			// 	`/user/${userId}`,
-			// 	404,
-			// 	"GET deleted /user/{user_id}",
-			// 	{ pathParams: { user_id: userId } },
-			// );
+			userDeleted = true;
+			request(
+				document,
+				"GET",
+				"/user/{user_id}",
+				`/user/${userId}`,
+				404,
+				"GET deleted /user/{user_id}",
+				{ pathParams: { user_id: userId } },
+			);
 		});
 
 		group("Post contract", () => {
