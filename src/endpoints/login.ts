@@ -13,6 +13,17 @@ const loginRequestSchema = z.object({
 	message: "email or username is required",
 });
 
+const loginRequestOpenApiSchema = {
+	type: "object" as const,
+	properties: {
+		email: { type: "string" as const, format: "email" as const },
+		username: { type: "string" as const, minLength: 1 },
+		password: { type: "string" as const, minLength: 1 },
+	},
+	required: ["password"],
+	anyOf: [{ required: ["email"] }, { required: ["username"] }],
+};
+
 const loginResponseSchema = z.object({
 	user_id: z.number().int(),
 	username: z.string(),
@@ -28,9 +39,10 @@ export class LoginEndpoint extends OpenAPIRoute {
 		operationId: "login",
 		request: {
 			body: {
+				required: true,
 				content: {
 					"application/json": {
-						schema: loginRequestSchema,
+						schema: loginRequestOpenApiSchema,
 					},
 				},
 			},

@@ -148,6 +148,16 @@ k6 run -e K6_BASE_URL=https://your-test-worker.example.workers.dev tests/k6/cont
 
 By default, k6 runs one virtual user for one iteration. Avoid running multiple iterations against a shared environment unless it is provisioned for contract testing.
 
+### k6 load test
+
+The read-only load test repeatedly requests `GET /posts`, ramping up to 10 virtual users over two minutes. It fails if fewer than 99% of checks pass, more than 1% of requests fail, or the 95th-percentile response time reaches one second. Run it against a dedicated test deployment with the PostgreSQL connection configured:
+
+```bash
+k6 run -e K6_BASE_URL=https://your-test-worker.example.workers.dev tests/k6/load.js
+```
+
+The test does not create or modify data. Adjust the script's stages and thresholds to match the capacity and service-level targets of your test environment.
+
 ## Project structure
 
 1. Your main router is defined in `src/index.ts`.

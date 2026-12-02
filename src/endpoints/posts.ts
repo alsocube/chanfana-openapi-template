@@ -250,21 +250,36 @@ export class UpdatePostEndpoint extends OpenAPIRoute {
 		request: {
 			params: z.object({ post_id: postIdSchema }),
 			body: {
+				required: true,
 				description: "Post fields and an optional replacement image",
 				content: {
 					"multipart/form-data": {
 						schema: {
 							type: "object" as const,
 							properties: {
-								display_name: { type: "string" as const },
-								title: { type: "string" as const },
-								contents: { type: ["string", "null"] as ("string" | "null")[] },
+								display_name: {
+									type: "string" as const,
+									minLength: 1,
+									pattern: "\\S",
+								},
+								title: {
+									type: "string" as const,
+									minLength: 1,
+									pattern: "\\S",
+								},
+								contents: { type: "string" as const },
 								file: {
 									type: "string" as const,
 									format: "binary" as const,
 									description: "Replacement raster image up to 10 MiB",
 								},
 							},
+							anyOf: [
+								{ required: ["display_name"] },
+								{ required: ["title"] },
+								{ required: ["contents"] },
+								{ required: ["file"] },
+							],
 						},
 					},
 				},
@@ -508,19 +523,32 @@ export class CreatePostEndpoint extends OpenAPIRoute {
 		operationId: "create-post",
 		request: {
 			body: {
+				required: true,
 				description: "Post fields and an image uploaded as multipart form data",
 				content: {
 					"multipart/form-data": {
 						schema: {
 							type: "object" as const,
 							properties: {
-								display_name: { type: "string" as const },
-								title: { type: "string" as const },
-								contents: { type: ["string", "null"] as ("string" | "null")[] },
+								display_name: {
+									type: "string" as const,
+									minLength: 1,
+									pattern: "\\S",
+								},
+								title: {
+									type: "string" as const,
+									minLength: 1,
+									pattern: "\\S",
+								},
+								contents: {
+									type: "string" as const,
+									minLength: 1,
+									pattern: "\\S",
+								},
 								file: {
 									type: "string" as const,
 									format: "binary" as const,
-									description: "Image file up to 10 MiB",
+									description: "Raster image file up to 10 MiB",
 								},
 							},
 							required: ["display_name", "title", "file"],

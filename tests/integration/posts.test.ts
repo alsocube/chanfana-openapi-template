@@ -1,5 +1,37 @@
 import { SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("pg", () => ({
+	Client: class {
+		async connect() {}
+
+		async end() {}
+
+		async query(statement: string, values: unknown[] = []) {
+			if (!statement.includes("INSERT INTO public.cms_posts")) {
+				throw new Error(`Unexpected PostgreSQL query in post route test: ${statement}`);
+			}
+
+			const [userId, displayName, title, contents, filePath, fileName] = values;
+			const timestamp = new Date().toISOString();
+			return {
+				rows: [
+					{
+						post_id: 123,
+						user_id: userId,
+						display_name: displayName,
+						title,
+						contents,
+						created_at: timestamp,
+						file_path: filePath,
+						updated_at: timestamp,
+						file_name: fileName,
+					},
+				],
+			};
+		}
+	},
+}));
 import {
 	createPostImagePath,
 	normalizePostRow,

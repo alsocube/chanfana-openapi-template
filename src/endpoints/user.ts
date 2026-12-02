@@ -18,6 +18,17 @@ const userFields = `
 	email,
 	access
 `;
+const createUserOpenApiSchema = {
+	type: "object" as const,
+	properties: {
+		username: { type: "string" as const, minLength: 1, pattern: "\\S" },
+		email: { type: "string" as const, format: "email" as const },
+		password: { type: "string" as const, minLength: 1 },
+		access: { type: "string" as const, minLength: 1 },
+	},
+	required: ["username", "email", "password", "access"],
+	additionalProperties: false,
+};
 const createUserSchema = z
 	.object({
 		username: z.string().trim().min(1),
@@ -26,6 +37,22 @@ const createUserSchema = z
 		access: z.string().min(1),
 	})
 	.strict();
+const updateUserOpenApiSchema = {
+	type: "object" as const,
+	properties: {
+		username: { type: "string" as const, minLength: 1, pattern: "\\S" },
+		email: { type: "string" as const, format: "email" as const },
+		password: { type: "string" as const, minLength: 1 },
+		access: { type: "string" as const, minLength: 1 },
+	},
+	additionalProperties: false,
+	anyOf: [
+		{ required: ["username"] },
+		{ required: ["email"] },
+		{ required: ["password"] },
+		{ required: ["access"] },
+	],
+};
 const updateUserSchema = z
 	.object({
 		username: z.string().trim().min(1).optional(),
@@ -144,9 +171,10 @@ export class CreateUserEndpoint extends OpenAPIRoute {
 		operationId: "create-user",
 		request: {
 			body: {
+				required: true,
 				content: {
 					"application/json": {
-						schema: createUserSchema,
+						schema: createUserOpenApiSchema,
 					},
 				},
 			},
@@ -218,9 +246,10 @@ export class UpdateUserEndpoint extends OpenAPIRoute {
 		request: {
 			params: z.object({ user_id: userIdSchema }),
 			body: {
+				required: true,
 				content: {
 					"application/json": {
-						schema: updateUserSchema,
+						schema: updateUserOpenApiSchema,
 					},
 				},
 			},

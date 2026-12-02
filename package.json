@@ -23,6 +23,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "0.21.3",
+		"@hyperjump/json-schema": "1.18.1",
 		"@types/node": "24.10.1",
 		"@types/pg": "^8.23.1",
 		"@vitest/runner": "4.1.10",
@@ -38,7 +39,8 @@
 		"dev": "pnpm seedLocalDb && wrangler dev",
 		"predeploy": "wrangler d1 migrations apply DB --remote",
 		"schema": "npx chanfana",
+		"openapi:validate": "node scripts/validate-openapi.mjs",
 		"seedLocalDb": "wrangler d1 migrations apply DB --local",
-		"test": "wrangler deploy --dry-run && npx vitest run --config tests/vitest.config.mts"
+		"test": "wrangler deploy --dry-run && npm run openapi:validate && npx vitest run --config tests/vitest.config.mts"
 	}
 }

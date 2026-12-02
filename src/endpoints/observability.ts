@@ -13,6 +13,7 @@ export class ObservabilityQueryEndpoint extends OpenAPIRoute {
 		operationId: "run-observability-query",
 		request: {
 			body: {
+				required: true,
 				content: {
 					"application/json": {
 						schema: queryRequestSchema,
